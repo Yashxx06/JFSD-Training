@@ -1,15 +1,27 @@
 package com.training.employeemanagement.model;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
 import java.time.LocalDate;
 import java.util.List;
 
+@Document(collection = "employees")
 public class Employee {
 
-    private Integer employeeId;
+    @Id
+    private String employeeId;
+
     private String firstName;
     private String lastName;
+
+    @Indexed(unique = true)
     private String email;
+
+    @Indexed(unique = true)
     private String mobileNumber;
+
     private LocalDate dateOfBirth;
     private String gender;
     private String department;
@@ -25,12 +37,11 @@ public class Employee {
     public Employee() {
     }
 
-    public Employee(Integer employeeId, String firstName, String lastName, String email,
+    public Employee(String firstName, String lastName, String email,
                     String mobileNumber, LocalDate dateOfBirth, String gender,
                     String department, String designation, Double salary,
                     LocalDate joiningDate, String employmentType, Integer experience,
                     List<String> skills, String pinCode, String address) {
-        this.employeeId = employeeId;
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
@@ -48,8 +59,8 @@ public class Employee {
         this.address = address;
     }
 
-    public Integer getEmployeeId() { return employeeId; }
-    public void setEmployeeId(Integer employeeId) { this.employeeId = employeeId; }
+    public String getEmployeeId() { return employeeId; }
+    public void setEmployeeId(String employeeId) { this.employeeId = employeeId; }
 
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
