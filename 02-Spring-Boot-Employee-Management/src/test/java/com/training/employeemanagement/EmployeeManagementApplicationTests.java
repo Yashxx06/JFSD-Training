@@ -1,15 +1,27 @@
 package com.training.employeemanagement;
 
+import com.training.employeemanagement.model.Employee;
+import com.training.employeemanagement.repository.EmployeeRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,11 +31,80 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class EmployeeManagementApplicationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private EmployeeRepository employeeRepository;
+
+    private final Map<String, Employee> store = new LinkedHashMap<>();
+    private final AtomicInteger seq = new AtomicInteger(1);
+
+    @BeforeEach
+    void setUpStore() {
+        store.clear();
+        seq.set(1);
+
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> {
+            Employee e = inv.getArgument(0);
+            if (e.getEmployeeId() == null) {
+                e.setEmployeeId("675b2a1c9c8e7d6a5b4c3e" + String.format("%02x", seq.getAndIncrement()));
+            }
+            store.put(e.getEmployeeId(), e);
+            return e;
+        });
+
+        when(employeeRepository.findAll()).thenAnswer(inv -> new ArrayList<>(store.values()));
+
+        when(employeeRepository.findById(anyString())).thenAnswer(inv ->
+                Optional.ofNullable(store.get(inv.getArgument(0))));
+
+        when(employeeRepository.existsByEmailIgnoreCase(anyString())).thenAnswer(inv -> {
+            String email = inv.getArgument(0);
+            return store.values().stream().anyMatch(e -> e.getEmail().equalsIgnoreCase(email));
+        });
+
+        when(employeeRepository.existsByEmailIgnoreCaseAndEmployeeIdNot(anyString(), anyString())).thenAnswer(inv -> {
+            String email = inv.getArgument(0);
+            String id = inv.getArgument(1);
+            return store.values().stream()
+                    .anyMatch(e -> e.getEmail().equalsIgnoreCase(email) && !e.getEmployeeId().equals(id));
+        });
+
+        when(employeeRepository.existsByMobileNumber(anyString())).thenAnswer(inv -> {
+            String mobile = inv.getArgument(0);
+            return store.values().stream().anyMatch(e -> e.getMobileNumber().equals(mobile));
+        });
+
+        when(employeeRepository.existsByMobileNumberAndEmployeeIdNot(anyString(), anyString())).thenAnswer(inv -> {
+            String mobile = inv.getArgument(0);
+            String id = inv.getArgument(1);
+            return store.values().stream()
+                    .anyMatch(e -> e.getMobileNumber().equals(mobile) && !e.getEmployeeId().equals(id));
+        });
+
+        when(employeeRepository.findByDepartmentIgnoreCase(anyString())).thenAnswer(inv -> {
+            String dept = inv.getArgument(0);
+            return store.values().stream()
+                    .filter(e -> e.getDepartment().equalsIgnoreCase(dept))
+                    .toList();
+        });
+
+        when(employeeRepository.findByEmploymentTypeIgnoreCase(anyString())).thenAnswer(inv -> {
+            String type = inv.getArgument(0);
+            return store.values().stream()
+                    .filter(e -> e.getEmploymentType().equalsIgnoreCase(type))
+                    .toList();
+        });
+
+        doAnswer(inv -> {
+            Employee e = inv.getArgument(0);
+            store.remove(e.getEmployeeId());
+            return null;
+        }).when(employeeRepository).delete(any(Employee.class));
+    }
 
     private String validEmployeeJson(String email, String mobile, String department, String dob) {
         String joiningDate = LocalDate.now().plusDays(10).toString();
@@ -58,7 +139,7 @@ class EmployeeManagementApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validEmployeeJson("Arun.Kumar@gmail.com", "9876543210", "it", "1998-05-15")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.employeeId").value(1))
+                .andExpect(jsonPath("$.employeeId").value("675b2a1c9c8e7d6a5b4c3e01"))
                 .andExpect(jsonPath("$.email").value("arun.kumar@gmail.com"))
                 .andExpect(jsonPath("$.department").value("IT"))
                 .andExpect(jsonPath("$.employmentType").value("FULL_TIME"));
@@ -67,7 +148,7 @@ class EmployeeManagementApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
-        mockMvc.perform(get("/api/employees/1"))
+        mockMvc.perform(get("/api/employees/675b2a1c9c8e7d6a5b4c3e01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName").value("Arun"));
 
@@ -79,17 +160,17 @@ class EmployeeManagementApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
-        mockMvc.perform(put("/api/employees/1")
+        mockMvc.perform(put("/api/employees/675b2a1c9c8e7d6a5b4c3e01")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validEmployeeJson("arun.updated@gmail.com", "9876543210", "hr", "1998-05-15")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("arun.updated@gmail.com"))
                 .andExpect(jsonPath("$.department").value("HR"));
 
-        mockMvc.perform(delete("/api/employees/1"))
+        mockMvc.perform(delete("/api/employees/675b2a1c9c8e7d6a5b4c3e01"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/employees/1"))
+        mockMvc.perform(get("/api/employees/675b2a1c9c8e7d6a5b4c3e01"))
                 .andExpect(status().isNotFound());
     }
 
