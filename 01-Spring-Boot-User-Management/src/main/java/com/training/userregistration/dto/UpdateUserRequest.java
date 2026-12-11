@@ -1,5 +1,6 @@
 package com.training.userregistration.dto;
 
+import com.training.userregistration.model.Status;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -23,6 +24,8 @@ public class UpdateUserRequest {
     @Pattern(regexp = "^[0-9]{10}$", message = "Mobile number must contain exactly 10 digits")
     private String mobileNumber;
 
+    private Status status = Status.ACTIVE;
+
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
 
@@ -31,6 +34,9 @@ public class UpdateUserRequest {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+
+    public Status getStatus() { return status; }
+    public void setStatus(Status status) { this.status = status; }
 
     public String getMobileNumber() { return mobileNumber; }
     public void setMobileNumber(String mobileNumber) { this.mobileNumber = mobileNumber; }
