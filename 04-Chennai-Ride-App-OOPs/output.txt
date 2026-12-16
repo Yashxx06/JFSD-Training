@@ -1,0 +1,102 @@
+[PASS] 1. Money.of("10.005") == ₹10.01
+[PASS] 2. Negative Money throws IllegalArgumentException
+[PASS] 3. Non-TN plate throws IllegalArgumentException
+[PASS] 4. Bike 1 km, 3 min == minimum ₹25.00
+[PASS] 5. Worked Example 1 == ₹238.88
+[PASS] 6. Worked Example 2 == ₹178.00
+[PASS] 7. Surge peak+hotspot 4 open, 2 free == 1.8
+[PASS] 8. Surge off-peak 0 free == 1.5
+[PASS] 9. Booking with active ride throws ActiveRideExistsException
+[PASS] 10. 4 passengers on Auto throws InvalidBookingException
+[PASS] 11. start() while CAPTAIN_ASSIGNED throws InvalidRideStatusException
+[PASS] 12. Cancelling IN_PROGRESS throws InvalidRideStatusException
+[PASS] 14. Changing destination twice throws
+[PASS] 13. Third wrong OTP cancels with OTP_FAILED and ₹0 fee
+[PASS] 15. Customer cancels within 2 min -> ₹0 fee
+[PASS] 16. Low wallet throws and preserves balance ₹50
+[PASS] 17. Paying COMPLETED ride again throws InvalidRideStatusException
+[PASS] 18. Captain with ₹540 dues not eligible for cash
+[PASS] 19. Captain ON_RIDE calling goOffline() throws CaptainBusyException
+[PASS] 20. Rating cancelled ride throws InvalidRideStatusException
+[PASS] 21. SmsNotifier.handles(RIDE_STARTED) == false
+[PASS] 22. Another customer asking for OTP throws IllegalArgumentException
+[PASS] 23. getRideHistory() is unmodifiable
+[PASS] 24. Money.of(20).equals(Money.of("20.00"))
+[PASS] 25. Worked Example 3 cash dues == ₹62.38 and books balanced
+[PASS] 26. Worked Example 3 commission == ₹33.90 and GST == ₹8.48
+[PASS] 27. Location equals by coordinates regardless of name
+
+SelfCheck summary: 27 passed, 0 failed.
+
+----------------------------------------
+
+=== CHENNAI RIDE APP — SIMULATED WORKING DAY ===
+
+1. Fare Estimates (Egmore -> Tambaram at 09:10):
+  Bike         | 24.00 km | ETA 52 min | Surge 1.1x | Est. ₹185.93
+  Auto         | 24.00 km | ETA 66 min | Surge 1.6x | Est. ₹596.34
+  Cab Economy  | 24.00 km | ETA 45 min | Surge 1.1x | Est. ₹523.74
+  Cab Premium  | 24.00 km | ETA 45 min | Surge 1.1x | Est. ₹750.67
+
+2 & 3. Happy Path + Rejection (Cab Economy Egmore -> Tambaram, Wallet):
+  Offered CAP-2005 (Prakash N, 1.86 km away) -> REJECTED (trip 24.0 km > max 10.0 km)
+  Offered CAP-2006 (Ramesh B, 4.54 km away) -> ACCEPTED (ETA 9 min)
+  Receipt[Base=₹453.45, Wait=₹0.00, Surge=₹45.35, Night=₹0.00, Trip=₹498.80, Coupon=-₹0.00, PrevFees=₹0.00, Sub=₹498.80, GST=₹24.94, Total=₹523.74]
+  Timeline:
+  [09:10] REQUESTED - Requested Cab Economy from Egmore to Tambaram
+  [09:10] CAPTAIN_ASSIGNED - Assigned Ramesh B (TN-02-EF-3002)
+  [09:22] CAPTAIN_ARRIVED - Captain arrived at Egmore
+  [09:24] IN_PROGRESS - OTP verified; trip started (waited 2 min)
+  [10:09] IN_PROGRESS - Reached destination Tambaram
+  [10:09] COMPLETED - Completed and paid ₹523.74 via WALLET
+
+4. Late Cancellation:
+  Cancelled RIDE-5002, late fee added to next ride: ₹30.00
+
+5. Customer No-Show:
+  No-show on RIDE-5003, fee carried forward: ₹30.00
+
+6. OTP Verification Flows:
+  Attempt 1: Incorrect OTP entered (left=2)
+  Attempt 2: Incorrect OTP entered (left=1)
+  Ride RIDE-5004 completed after valid OTP.
+  RIDE-5005 wrong OTP #1 -> status=CAPTAIN_ARRIVED
+  RIDE-5005 wrong OTP #2 -> status=CAPTAIN_ARRIVED
+  RIDE-5005 wrong OTP #3 -> status=CANCELLED
+
+7. Change Destination & End Early:
+  Changed destination RIDE-5006 -> ₹131.53
+  Ended early RIDE-5007 at Midpoint near Tambaram -> ₹50.99
+
+8. UPI Failure -> PAYMENT_PENDING -> Retry with Cash:
+  After outage, status=PAYMENT_PENDING
+  Blocked new booking: Customer CUS-1002 has a ride in PAYMENT_PENDING
+  Retry with Cash succeeded: ₹193.27 (included carried-forward fees: ₹60.00)
+
+9. High Cash Dues Eligibility Check:
+  Selvam blocked for cash? true (dues=₹540.00)
+
+10. Night Ride (23:30) with FIRSTRIDE Coupon:
+  Receipt[Base=₹252.23, Wait=₹0.00, Surge=₹0.00, Night=₹50.45, Trip=₹302.68, Coupon=-₹50.00, PrevFees=₹0.00, Sub=₹252.68, GST=₹12.63, Total=₹265.31]
+
+11. Ratings & Leaderboard:
+  Anand V (CAP-2007) — avg 5.00 (5 ratings)
+  Ramesh B (CAP-2006) — avg 4.83 (6 ratings)
+  Murugan R (CAP-2003) — avg 4.67 (6 ratings)
+  Prakash N (CAP-2005) — avg 4.67 (6 ratings)
+  Deepak M (CAP-2008) — avg 4.50 (6 ratings)
+  Selvam K (CAP-2004) — avg 3.60 (5 ratings)
+  Flagged captains (<4.0 with >=5 ratings): [CAPTAIN{CAP-2004, Selvam K}]
+
+12. End-of-Day Earnings Report:
+  CAP-2006 (Ramesh B) | Rides=2 | Earned=₹499.26 | Cash=₹0.00 | Digital=₹655.27
+  CAP-2008 (Deepak M) | Rides=1 | Earned=₹202.14 | Cash=₹0.00 | Digital=₹265.31
+  CAP-2001 (Surya Prakash) | Rides=1 | Earned=₹38.85 | Cash=₹0.00 | Digital=₹50.99
+  CAP-2003 (Murugan R) | Rides=0 | Earned=₹48.00 | Cash=₹0.00 | Digital=₹0.00
+  CAP-2005 (Prakash N) | Rides=2 | Earned=₹219.00 | Cash=₹350.43 | Digital=₹0.00
+  Total Paid by Customers : ₹1,322.00
+  Total Captain Earnings  : ₹1,007.25
+  Total Platform Comm.    : ₹251.81
+  Total GST               : ₹62.94
+  Books balanced          : YES
+  Notifications sent      : 139
